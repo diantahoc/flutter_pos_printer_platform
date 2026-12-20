@@ -1,3 +1,7 @@
+## 1.2.5
+
+* Fix Android compile error with newer Android SDKs, where the Bluetooth LE scanner is nullable (smart cast to 'BluetoothLeScanner' is impossible)
+
 ## 1.2.4
 
 * Relax rxdart version to allow library usage in FlutterFlow app builder

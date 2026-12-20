@@ -1,6 +1,6 @@
 # flutter_pos_printer_platform
 
-[![Pub Version](https://img.shields.io/badge/pub-v1.2.3-green)](https://pub.dev/packages/flutter_pos_printer_platform_image_3)
+[![Pub Version](https://img.shields.io/badge/pub-v1.2.5-green)](https://pub.dev/packages/flutter_pos_printer_platform_image_3)
 
 Notice: This library was initially forked from [arthas1888](https://github.com/arthas1888/flutter_pos_printer_platform) in order to use it in a flutter project that use both image v4 and image v3 dart libraries. And since then, the library received many bug fixes after the original library was [discontinued](https://pub.dev/packages/flutter_pos_printer_platform).
 

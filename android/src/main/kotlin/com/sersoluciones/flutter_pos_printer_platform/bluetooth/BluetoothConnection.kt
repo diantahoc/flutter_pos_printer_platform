@@ -193,10 +193,10 @@ class BluetoothConnection constructor(handler: Handler) : IBluetoothConnection {
         // Send a failure message back to the Activity
 //        Log.e(TAG, "Connection Error");
         val msg = mHandler.obtainMessage(BluetoothConstants.MESSAGE_TOAST)
-//        val bundle = Bundle()
-//        bundle.putInt(TOAST, R.string.fail_connect_bt)
-//        msg.data = bundle
-//        mHandler.sendMessage(msg)
+        val bundle = Bundle()
+        bundle.putInt(TOAST, R.string.fail_connect_bt)
+        msg.data = bundle
+        mHandler.sendMessage(msg)
         state = BluetoothConstants.STATE_FAILED
 
         // Give the new state to the Handler so the UI Activity can update
@@ -207,8 +207,14 @@ class BluetoothConnection constructor(handler: Handler) : IBluetoothConnection {
 
     /**
      * Indicate that the connection was lost and notify the UI Activity.
+     * Ignored when [thread] is no longer the active connection, because it was
+     * closed on purpose by stop() or replaced by a new connect().
      */
-    private fun connectionLost() {
+    @Synchronized
+    private fun connectionLost(thread: ConnectedThread) {
+        if (mConnectedThread !== thread) return
+        thread.cancel()
+        mConnectedThread = null
         // Send a failure message back to the Activity
         val msg = mHandler.obtainMessage(BluetoothConstants.MESSAGE_TOAST)
         val bundle = Bundle()
@@ -337,7 +343,7 @@ class BluetoothConnection constructor(handler: Handler) : IBluetoothConnection {
                     mmInStream?.read(mmBuffer) ?: 0
                 } catch (e: IOException) {
 //                    Log.d(TAG, "Input stream was disconnected", e)
-//                    connectionLost()
+                    connectionLost(this)
                     break
                 }
                 // Send the obtained bytes to the UI Activity
@@ -347,11 +353,6 @@ class BluetoothConnection constructor(handler: Handler) : IBluetoothConnection {
             }
         }
 
-        /**
-         * Write to the connected OutStream.
-         *
-         * @param bytes The bytes to write
-         */
         /**
          * Writes [bytes] to the socket. Returns false — and marks the link lost —
          * when the stream throws: the old code swallowed the IOException behind

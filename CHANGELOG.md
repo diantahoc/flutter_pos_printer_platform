@@ -1,3 +1,11 @@
+## 1.2.6
+
+* Fix USB printer initialization when targeting Android 14+, and keep Bluetooth working if it fails (credit: https://github.com/yash-vrundaz)
+* Fix crash when the plugin is detached before an activity was attached (credit: https://github.com/Bang-ukpc)
+* Fix USB permission result on Android 12+ (credit: https://github.com/nphuoc1625)
+* Report failed Bluetooth connections and writes instead of hanging or returning success, and fix a crash when Bluetooth permission is missing (credit: https://github.com/AppTinda)
+* Return false from USB printing on Android when the printer could not be opened (credit: https://github.com/tgarm)
+
 ## 1.2.5
 
 * Fix Android compile error with newer Android SDKs, where the Bluetooth LE scanner is nullable (smart cast to 'BluetoothLeScanner' is impossible)

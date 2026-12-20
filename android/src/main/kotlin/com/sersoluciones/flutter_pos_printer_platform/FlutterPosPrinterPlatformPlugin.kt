@@ -90,12 +90,12 @@ class FlutterPosPrinterPlatformPlugin : FlutterPlugin, MethodCallHandler, Plugin
             super.handleMessage(msg)
             when (msg.what) {
                 BluetoothConstants.MESSAGE_STATE_CHANGE -> {
-                    // The state travels in arg1. Reading the live state here lost
-                    // the FAILED step: connectionFailed() posts FAILED and moves to
-                    // NONE at once, so by the time this ran the state was NONE, the
-                    // FAILED branch never fired and the connect() Result was never
-                    // answered — the Dart future hung until the caller's timeout.
-                    val reported = if (msg.arg1 >= 0) msg.arg1 else bluetoothStatus
+                    // A message carrying a Result is the outcome of a connect() call, so use
+                    // the state it was sent with: connectionFailed() moves on to NONE at once,
+                    // and reading the live state would leave the Result unanswered. Any other
+                    // message uses the live state, so that a stale NONE queued by a reconnect
+                    // does not schedule another one and abort the attempt in progress.
+                    val reported = if (msg.obj is Result) msg.arg1 else bluetoothStatus
                     when (reported) {
                         BluetoothConstants.STATE_CONNECTED -> {
                             Log.w(TAG, " -------------------------- connection BT STATE_CONNECTED ")
@@ -444,8 +444,7 @@ class FlutterPosPrinterPlatformPlugin : FlutterPlugin, MethodCallHandler, Plugin
             return
         }
         adapter.setHandler(usbHandler)
-        adapter.printBytes(bytes)
-        result.success(true)
+        result.success(adapter.printBytes(bytes))
     }
 
     private fun checkPermissions(): Boolean {

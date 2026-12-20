@@ -71,15 +71,15 @@ class USBPrinterService private constructor(private var mHandler: Handler?) {
         mContext = reactContext
         mUSBManager = mContext!!.getSystemService(Context.USB_SERVICE) as UsbManager
 
-        val GetEXTRA_PERMISSION_GRANTEDIntent = Intent(ACTION_USB_PERMISSION).apply {
-            putExtra(UsbManager.EXTRA_PERMISSION_GRANTED, true)
+        // Explicit and mutable: Android adds the device and the user's answer to this
+        // intent. Do not preset those extras, as they would override the real answer.
+        val permissionIntent = Intent(ACTION_USB_PERMISSION).apply {
             setPackage(mContext?.packageName)
         }
-         
         mPermissionIndent = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            PendingIntent.getBroadcast(mContext, 0, GetEXTRA_PERMISSION_GRANTEDIntent, PendingIntent.FLAG_MUTABLE)
+            PendingIntent.getBroadcast(mContext, 0, permissionIntent, PendingIntent.FLAG_MUTABLE)
         } else {
-            PendingIntent.getBroadcast(mContext, 0, GetEXTRA_PERMISSION_GRANTEDIntent, 0)
+            PendingIntent.getBroadcast(mContext, 0, permissionIntent, 0)
         }
         val filter = IntentFilter(ACTION_USB_PERMISSION)
         filter.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)

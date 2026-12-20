@@ -1,4 +1,4 @@
-# flutter_pos_printer_platform
+# flutter_pos_printer_platform_image_3
 
 [![Pub Version](https://img.shields.io/badge/pub-v1.2.6-green)](https://pub.dev/packages/flutter_pos_printer_platform_image_3)
 
@@ -16,7 +16,7 @@ Inspired by [flutter_pos_printer](https://github.com/feedmepos/flutter_printer/t
 ## Main Features
 * Android, iOS and Windows support
 * Scan for bluetooth devices
-* Send raw `List<int> bytes` data to a device, review this library to generate ESC/POS commands [flutter_esc_pos_utils](https://pub.dev/packages/flutter_esc_pos_utils).
+* Send raw `List<int> bytes` data to a device, use [flutter_esc_pos_utils_image_3](https://pub.dev/packages/flutter_esc_pos_utils_image_3) to generate ESC/POS commands.
 
 ## Features
 
@@ -26,20 +26,29 @@ Inspired by [flutter_pos_printer](https://github.com/feedmepos/flutter_printer/t
 | Bluetooth classic interface | :white_check_mark: |  :white_square_button:  | :white_square_button: | Allows connection with classic bt devices. |
 | Bluetooth low energy (BLE) interface | :white_check_mark: |  :white_check_mark:  | :white_square_button: | Allows connection with bt BLE devices. |
 | Net (ethernet/wifi) interface | :white_check_mark: |  :white_check_mark:  | :white_check_mark: | Allows connection with network devices. |
-| scan                    | :white_check_mark: |  :white_check_mark:  | :white_check_mark: | Starts a scan for only Bluetooth devices or network devices(Android/iOS). |
+| scan                    | :white_check_mark: |  :white_check_mark:  | :white_check_mark: | Scans for Bluetooth (Android/iOS), USB (Android/Windows) or network devices. On Windows, a network scan needs an IP address. |
 | connect                 | :white_check_mark: |  :white_check_mark:  | :white_check_mark: | Establishes a connection to the device. |
 | disconnect              | :white_check_mark: |  :white_check_mark:  | :white_check_mark: | Cancels an active or pending connection to the device. |
-| state                   | :white_check_mark: |  :white_check_mark:  | :white_check_mark: | Stream of state changes for the Bluetooth Device. |
+| state                   | :white_check_mark: |  :white_check_mark:  | :white_square_button: | Stream of state changes for Bluetooth (Android/iOS) and USB (Android) devices. |
 | print                   | :white_check_mark: |  :white_check_mark:  | :white_check_mark: | print bytes. |
+
+## Installation
+
+Add the package to your `pubspec.yaml`:
+
+```yaml
+dependencies:
+  flutter_pos_printer_platform_image_3: ^1.2.6
+```
 
 ## Getting Started
 
 For a full example please check /example folder. Here are only the most important parts of the code to illustrate how to use the library.
 
-Generate bytes to print through [flutter_esc_pos_utils](https://pub.dev/packages/flutter_esc_pos_utils).
+Generate bytes to print through [flutter_esc_pos_utils_image_3](https://pub.dev/packages/flutter_esc_pos_utils_image_3), which needs to be added to your `pubspec.yaml` separately.
 
 ```dart
-    import 'package:esc_pos_utils/esc_pos_utils.dart';
+    import 'package:flutter_esc_pos_utils_image_3/flutter_esc_pos_utils_image_3.dart';
 
     final profile = await CapabilityProfile.load();
     final generator = Generator(PaperSize.mm58, profile);
@@ -53,16 +62,14 @@ Generate bytes to print through [flutter_esc_pos_utils](https://pub.dev/packages
 ## Android
 Allow to connect bluetooth (classic and BLE), USB and network devices
 
-### Change the minSdkVersion for Android
+### Minimum Android version
 
-flutter_pos_printer_platform is compatible only from version 21 of Android SDK so you should change this in android/app/build.gradle:
+This plugin requires Android SDK version 21 or newer. If your app uses a lower version, change it in android/app/build.gradle:
 
-In build.gradle set
 ```
     defaultConfig {
         ...
         minSdkVersion 21
-        targetSdkVersion 31
         ...
 ```
 
@@ -71,7 +78,7 @@ select type of device `PrinterType` ( bluetooth, usb, network)
 if select bluetooth you can send optional params
 
 - isBle -> allow to connect with bluetooth that supports this technology
-- autoconnect -> allow to reconnect when state of device is None
+- autoConnect -> allow to reconnect when state of device is None
 
 ## iOS
 Allow to connect bluetooth (BLE) and network devices
@@ -85,7 +92,7 @@ To network devices is necessary to set ipAddress
 ### init a PrinterManager instance
 
 ```dart
-import 'package:flutter_pos_printer_platform/flutter_pos_printer_platform.dart';
+import 'package:flutter_pos_printer_platform_image_3/flutter_pos_printer_platform_image_3.dart';
 
     var printerManager = PrinterManager.instance;
 
@@ -105,29 +112,29 @@ import 'package:flutter_pos_printer_platform/flutter_pos_printer_platform.dart';
 
 ### connect
 
+`connect` returns `true` or `false`, so check the result before printing.
+
+On Android, a USB `connect` can return `true` before the user has answered the USB permission prompt. Wait until `stateUSB` reports `USBStatus.connected` before printing.
+
 ```dart
-_connectDevice(PrinterDevice selectedPrinter, PrinterType type, {bool reconnect = false, bool isBle = false, String? ipAddress = null}) async {
+Future<bool> _connectDevice(PrinterDevice selectedPrinter, PrinterType type, {bool reconnect = false, bool isBle = false, String? ipAddress = null}) async {
     switch (type) {
       // only windows and android
       case PrinterType.usb:
-        await PrinterManager.instance.connect(
+        return await PrinterManager.instance.connect(
             type: type,
             model: UsbPrinterInput(name: selectedPrinter.name, productId: selectedPrinter.productId, vendorId: selectedPrinter.vendorId));
-        break;
       // only iOS and android
       case PrinterType.bluetooth:
-        await PrinterManager.instance.connect(
+        return await PrinterManager.instance.connect(
             type: type,
             model: BluetoothPrinterInput(
                 name: selectedPrinter.name,
                 address: selectedPrinter.address!,
                 isBle: isBle,
                 autoConnect: reconnect));
-        break;
       case PrinterType.network:
-        await PrinterManager.instance.connect(type: type, model: TcpPrinterInput(ipAddress: ipAddress ?? selectedPrinter.address!));
-        break;
-      default:
+        return await PrinterManager.instance.connect(type: type, model: TcpPrinterInput(ipAddress: ipAddress ?? selectedPrinter.address!));
     }
   }
 ```
@@ -146,12 +153,21 @@ _connectDevice(PrinterDevice selectedPrinter, PrinterType type, {bool reconnect 
     });
 ```
 
-### send bytes to print
+### listen usb state (Android)
 ```dart
-    _sendBytesToPrint(List<int> bytes, PrinterType type) async { 
-      PrinterManager.instance.send(type: type, bytes: bytes);
-    }
+    PrinterManager.instance.stateUSB.listen((status) {
+      log(' ----------------- status usb $status ------------------ ');
+    });
+```
 
+### send bytes to print
+
+On Android, `send` returns `false` when the data could not be sent over Bluetooth or USB. A result of `true` does not guarantee that the printer finished printing.
+
+```dart
+    Future<bool> _sendBytesToPrint(List<int> bytes, PrinterType type) async {
+      return await PrinterManager.instance.send(type: type, bytes: bytes);
+    }
 ```
 
 ## Troubleshooting
